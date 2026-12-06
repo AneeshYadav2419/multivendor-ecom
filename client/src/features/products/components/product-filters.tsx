@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -8,23 +8,21 @@ import {
   SlidersHorizontal,
   Tag,
   ArrowUpDown,
-  ChevronDown,
+  IndianRupee,
   RotateCcw,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useQuery } from "@tanstack/react-query";
 import { getCategories } from "@/lib/api/categories";
 import { ProductQueryParams } from "../types";
 
 interface ProductFiltersProps {
-  /** Current filter values */
   filters: ProductQueryParams;
-  /** Called whenever user changes any filter */
   onChange: (filters: ProductQueryParams) => void;
-  /** Whether the panel is open */
+  inStockOnly: boolean;
+  onInStockChange: (value: boolean) => void;
   isOpen: boolean;
-  /** Close the panel */
   onClose: () => void;
 }
 
@@ -35,17 +33,14 @@ const SORT_OPTIONS: { label: string; value: ProductQueryParams["sortBy"] }[] = [
   { label: "Price: High → Low", value: "price_desc" },
 ];
 
-/**
- * Collapsible filter panel for the public product catalog.
- * Controls: Search · Category · Price Range · Sort
- */
 export const ProductFilters: React.FC<ProductFiltersProps> = ({
   filters,
   onChange,
+  inStockOnly,
+  onInStockChange,
   isOpen,
   onClose,
 }) => {
-  // Local draft state — applied debounced for text inputs
   const [searchDraft, setSearchDraft] = useState(filters.search ?? "");
   const [minPrice, setMinPrice] = useState(
     filters.minPrice !== undefined ? String(filters.minPrice) : ""
@@ -54,23 +49,16 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     filters.maxPrice !== undefined ? String(filters.maxPrice) : ""
   );
 
-  // Sync draft when external filters reset
+  // Close drawer on Escape
   useEffect(() => {
-    setSearchDraft(filters.search ?? "");
-    setMinPrice(filters.minPrice !== undefined ? String(filters.minPrice) : "");
-    setMaxPrice(filters.maxPrice !== undefined ? String(filters.maxPrice) : "");
-  }, [filters.search, filters.minPrice, filters.maxPrice]);
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
-  // Debounce search input (300ms)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onChange({ ...filters, search: searchDraft || undefined, page: 1 });
-    }, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchDraft]);
-
-  // Fetch categories for the radio list
   const { data: categoriesData } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
@@ -79,8 +67,21 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
 
   const categories = categoriesData?.data ?? [];
 
+  const handleSearchChange = (value: string) => {
+    setSearchDraft(value);
+  };
+
+  // Debounced search update when searchDraft differs from current filter
+  useEffect(() => {
+    const normalized = searchDraft.trim() || undefined;
+    if (normalized === filters.search) return;
+    const timer = setTimeout(() => {
+      onChange({ ...filters, search: normalized, page: 1 });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchDraft, filters, onChange]);
+
   const handleCategoryChange = (categoryId: string) => {
-    // Toggle off if same category clicked again
     const next = filters.categoryId === categoryId ? undefined : categoryId;
     onChange({ ...filters, categoryId: next, page: 1 });
   };
@@ -89,20 +90,30 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     onChange({ ...filters, sortBy, page: 1 });
   };
 
-  const applyPriceRange = useCallback(() => {
+  const applyPriceRange = (e: React.FormEvent) => {
+    e.preventDefault();
+    const min = minPrice.trim() !== "" ? Math.max(0, Number(minPrice)) : undefined;
+    const max = maxPrice.trim() !== "" ? Math.max(0, Number(maxPrice)) : undefined;
+    const validMin = min !== undefined && Number.isFinite(min) ? min : undefined;
+    const validMax = max !== undefined && Number.isFinite(max) ? max : undefined;
+
     onChange({
       ...filters,
-      minPrice: minPrice !== "" ? Number(minPrice) : undefined,
-      maxPrice: maxPrice !== "" ? Number(maxPrice) : undefined,
+      minPrice: validMin,
+      maxPrice:
+        validMin !== undefined && validMax !== undefined && validMax < validMin
+          ? validMin
+          : validMax,
       page: 1,
     });
-  }, [filters, minPrice, maxPrice, onChange]);
+  };
 
   const clearAll = () => {
     setSearchDraft("");
     setMinPrice("");
     setMaxPrice("");
-    onChange({ page: 1, limit: filters.limit, sortBy: "newest" });
+    onInStockChange(false);
+    onChange({ page: 1, limit: filters.limit ?? 12, sortBy: "newest" });
   };
 
   const activeCount = [
@@ -110,6 +121,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     filters.categoryId,
     filters.minPrice,
     filters.maxPrice,
+    inStockOnly ? "inStock" : undefined,
     filters.sortBy && filters.sortBy !== "newest" ? filters.sortBy : undefined,
   ].filter(Boolean).length;
 
@@ -117,30 +129,31 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             key="backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
             onClick={onClose}
           />
 
-          {/* Slide-in panel */}
           <motion.aside
             key="panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product filters"
             initial={{ x: "-100%", opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: "-100%", opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed left-0 top-0 z-50 flex h-full w-80 flex-col overflow-y-auto border-r border-slate-800 bg-slate-950 shadow-2xl"
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+            className="fixed left-0 top-0 z-50 flex h-full w-80 max-w-[90vw] flex-col overflow-y-auto border-r border-slate-800 bg-slate-950 shadow-2xl"
           >
-            {/* Panel header */}
+            {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-indigo-400" />
+                <SlidersHorizontal className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                 <span className="font-semibold text-white">Filters</span>
                 {activeCount > 0 && (
                   <Badge className="ml-1 h-5 min-w-5 bg-indigo-600 px-1.5 text-[10px] text-white">
@@ -151,38 +164,47 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
               <div className="flex items-center gap-2">
                 {activeCount > 0 && (
                   <button
+                    type="button"
                     onClick={clearAll}
-                    className="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 transition-colors"
+                    className="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 transition-colors hover:text-rose-400"
                   >
-                    <RotateCcw className="h-3 w-3" />
-                    Clear all
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Reset
                   </button>
                 )}
                 <button
+                  type="button"
+                  aria-label="Close filters"
                   onClick={onClose}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
             <div className="flex flex-col gap-6 px-5 py-6">
-              {/* ── Search ── */}
+              {/* Search */}
               <FilterSection icon={<Search className="h-3.5 w-3.5" />} title="Search">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
+                    aria-label="Filter by product keyword"
                     placeholder="Search products…"
                     value={searchDraft}
-                    onChange={(e) => setSearchDraft(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-900 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    className="w-full rounded-lg border border-slate-800 bg-slate-900 py-2.5 pl-9 pr-8 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30"
                   />
                   {searchDraft && (
                     <button
-                      onClick={() => setSearchDraft("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => handleSearchChange("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -190,20 +212,34 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                 </div>
               </FilterSection>
 
-              {/* ── Sort By ── */}
+              {/* Availability */}
+              <FilterSection icon={<Tag className="h-3.5 w-3.5" />} title="Availability">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2.5 text-sm text-slate-300 hover:border-slate-700">
+                  <span>In stock only</span>
+                  <input
+                    type="checkbox"
+                    checked={inStockOnly}
+                    onChange={(e) => onInStockChange(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-700 bg-slate-950 text-indigo-500 focus:ring-indigo-500"
+                  />
+                </label>
+              </FilterSection>
+
+              {/* Sort */}
               <FilterSection icon={<ArrowUpDown className="h-3.5 w-3.5" />} title="Sort By">
                 <div className="flex flex-col gap-1.5">
                   {SORT_OPTIONS.map((opt) => (
                     <button
                       key={opt.value}
+                      type="button"
                       onClick={() => handleSortChange(opt.value)}
                       className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all ${
                         filters.sortBy === opt.value
-                          ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                          ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
                           : "border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-white"
                       }`}
                     >
-                      {opt.label}
+                      <span>{opt.label}</span>
                       {filters.sortBy === opt.value && (
                         <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
                       )}
@@ -212,7 +248,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                 </div>
               </FilterSection>
 
-              {/* ── Category ── */}
+              {/* Category */}
               <FilterSection icon={<Tag className="h-3.5 w-3.5" />} title="Category">
                 {categories.length === 0 ? (
                   <p className="text-xs text-slate-500">Loading categories…</p>
@@ -221,14 +257,15 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                     {categories.map((cat) => (
                       <button
                         key={cat.id}
+                        type="button"
                         onClick={() => handleCategoryChange(cat.id)}
                         className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all ${
                           filters.categoryId === cat.id
-                            ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                            ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
                             : "border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-white"
                         }`}
                       >
-                        {cat.name}
+                        <span className="truncate">{cat.name}</span>
                         {filters.categoryId === cat.id && (
                           <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
                         )}
@@ -238,37 +275,41 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                 )}
               </FilterSection>
 
-              {/* ── Price Range ── */}
+              {/* Price Range */}
               <FilterSection
-                icon={<ChevronDown className="h-3.5 w-3.5" />}
+                icon={<IndianRupee className="h-3.5 w-3.5" />}
                 title="Price Range (₹)"
               >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Min"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span className="text-slate-500">—</span>
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Max"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  onClick={applyPriceRange}
-                  className="mt-2 w-full bg-indigo-600 hover:bg-indigo-500 text-white"
-                >
-                  Apply Price
-                </Button>
+                <form onSubmit={applyPriceRange} className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label="Minimum price"
+                      placeholder="Min"
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <span className="text-slate-500">—</span>
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label="Maximum price"
+                      placeholder="Max"
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="w-full bg-indigo-600 text-white hover:bg-indigo-500"
+                  >
+                    Apply Price
+                  </Button>
+                </form>
               </FilterSection>
             </div>
           </motion.aside>
@@ -278,7 +319,6 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   );
 };
 
-// ─── Reusable collapsible section wrapper ────────────────
 const FilterSection: React.FC<{
   icon: React.ReactNode;
   title: string;
@@ -286,7 +326,9 @@ const FilterSection: React.FC<{
 }> = ({ icon, title, children }) => (
   <div className="flex flex-col gap-3">
     <div className="flex items-center gap-2">
-      <span className="text-indigo-400">{icon}</span>
+      <span className="text-indigo-400" aria-hidden="true">
+        {icon}
+      </span>
       <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
         {title}
       </h3>

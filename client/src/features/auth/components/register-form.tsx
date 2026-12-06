@@ -6,7 +6,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, User, Store, Eye, EyeOff, ArrowRight, Loader2, Sparkles, ShoppingBag } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  User,
+  Store,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Sparkles,
+  ShoppingBag,
+} from "lucide-react";
 
 import { useRegisterMutation } from "../hooks/use-auth-mutations";
 import { registerSchema, RegisterFormValues } from "../validations/auth-schemas";
@@ -33,10 +43,8 @@ export const RegisterForm: React.FC = () => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
-  // Initialize registration mutation with post-sign-up redirects
   const { mutate: register, isPending } = useRegisterMutation({
     onSuccess: () => {
-      // Redirect all new users to log in securely
       router.push("/login");
     },
   });
@@ -55,159 +63,146 @@ export const RegisterForm: React.FC = () => {
   const selectedRole = form.watch("role");
 
   const onSubmit = (values: RegisterFormValues) => {
-    const payload = {
+    register({
       ...values,
       storeName: values.role === "VENDOR" ? values.storeName : undefined,
-    };
-    register(payload);
+    });
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full max-w-lg z-10"
+      transition={{ duration: 0.4 }}
+      className="z-10 w-full max-w-lg"
     >
-      {/* Branding/Header */}
-      <div className="flex flex-col items-center mb-6 text-center space-y-2">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-fuchsia-500 shadow-lg shadow-indigo-500/30">
-          <Sparkles className="h-6 w-6 text-white" />
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+      <div className="mb-6 flex flex-col items-center space-y-2 text-center">
+        <Link
+          href="/"
+          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-fuchsia-500 shadow-lg shadow-indigo-500/30 transition-transform hover:scale-105"
+          aria-label="Return to AuraMarket home"
+        >
+          <Sparkles className="h-6 w-6 text-white" aria-hidden="true" />
+        </Link>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white">
           AuraMarket
-        </h2>
-        <p className="text-sm text-indigo-200/60 font-medium">
-          The elite multivendor commerce ecosystem
+        </h1>
+        <p className="text-sm font-medium text-indigo-200/70">
+          Curated multivendor commerce
         </p>
       </div>
 
-      <Card className="border-slate-800/80 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/40">
+      <Card className="border-white/10 bg-slate-900/70 backdrop-blur-xl shadow-2xl">
         <CardHeader className="space-y-1.5 pb-6">
-          <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-indigo-200">
+          <CardTitle className="text-2xl font-bold text-white">
             Create Account
           </CardTitle>
           <CardDescription className="text-slate-400">
-            Join us as a customer or setup your vendor store today
+            Join as a shopper or open your vendor storefront
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              {/* Role Selection Grid */}
               <FormField
                 control={form.control}
                 name="role"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel className="text-slate-300 font-medium">
-                      I want to register as a:
+                    <FormLabel className="text-slate-300">
+                      Account type
                     </FormLabel>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                       <button
                         type="button"
                         onClick={() => field.onChange("CUSTOMER")}
-                        className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-300 text-center gap-2 group/role focus:outline-none ${
+                        className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-4 text-center transition-all ${
                           field.value === "CUSTOMER"
-                            ? "bg-indigo-650/20 border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.15)] text-white"
-                            : "bg-slate-950/30 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                            ? "border-indigo-500 bg-indigo-500/15 text-white"
+                            : "border-slate-800 bg-slate-950/40 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                         }`}
                       >
-                        <div
-                          className={`p-2.5 rounded-lg transition-colors ${
-                            field.value === "CUSTOMER"
-                              ? "bg-indigo-500 text-white"
-                              : "bg-slate-900 text-slate-500 group-hover/role:bg-slate-850 group-hover/role:text-slate-300"
-                          }`}
-                        >
-                          <ShoppingBag className="h-5 w-5" />
-                        </div>
-                        <span className="font-semibold text-sm">Customer</span>
+                        <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                        <span className="text-sm font-semibold">Customer</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => field.onChange("VENDOR")}
-                        className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-300 text-center gap-2 group/role focus:outline-none ${
+                        className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-4 text-center transition-all ${
                           field.value === "VENDOR"
-                            ? "bg-fuchsia-650/20 border-fuchsia-500 shadow-[0_0_15px_rgba(217,70,239,0.15)] text-white"
-                            : "bg-slate-950/30 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                            ? "border-fuchsia-500 bg-fuchsia-500/15 text-white"
+                            : "border-slate-800 bg-slate-950/40 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                         }`}
                       >
-                        <div
-                          className={`p-2.5 rounded-lg transition-colors ${
-                            field.value === "VENDOR"
-                              ? "bg-fuchsia-500 text-white"
-                              : "bg-slate-900 text-slate-500 group-hover/role:bg-slate-850 group-hover/role:text-slate-300"
-                          }`}
-                        >
-                          <Store className="h-5 w-5" />
-                        </div>
-                        <span className="font-semibold text-sm">Vendor</span>
+                        <Store className="h-5 w-5" aria-hidden="true" />
+                        <span className="text-sm font-semibold">Vendor</span>
                       </button>
                     </div>
                   </FormItem>
                 )}
               />
 
-              {/* Name Field */}
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-300 font-medium">
-                      Full Name
-                    </FormLabel>
+                    <FormLabel className="text-slate-300">Full Name</FormLabel>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                      <User
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
                       <FormControl>
                         <Input
                           placeholder="John Doe"
-                          className="pl-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                          autoComplete="name"
+                          className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 text-white"
                           {...field}
                         />
                       </FormControl>
                     </div>
-                    <FormMessage className="text-rose-400" />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
 
-              {/* Email Field */}
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-300 font-medium">
+                    <FormLabel className="text-slate-300">
                       Email Address
                     </FormLabel>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
                       <FormControl>
                         <Input
                           placeholder="you@example.com"
                           type="email"
-                          className="pl-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                          autoComplete="email"
+                          className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 text-white"
                           {...field}
                         />
                       </FormControl>
                     </div>
-                    <FormMessage className="text-rose-400" />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
 
-              {/* Conditional Store Name Expand Form */}
               <AnimatePresence initial={false}>
                 {selectedRole === "VENDOR" && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, height: "auto", scale: 1 }}
-                    exit={{ opacity: 0, height: 0, scale: 0.95 }}
-                    transition={{ duration: 0.3 }}
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
                     className="overflow-hidden"
                   >
                     <FormField
@@ -215,20 +210,23 @@ export const RegisterForm: React.FC = () => {
                       name="storeName"
                       render={({ field }) => (
                         <FormItem className="py-1">
-                          <FormLabel className="text-slate-300 font-medium">
+                          <FormLabel className="text-slate-300">
                             Store Name
                           </FormLabel>
                           <div className="relative">
-                            <Store className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                            <Store
+                              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                              aria-hidden="true"
+                            />
                             <FormControl>
                               <Input
                                 placeholder="e.g. Apex Tech Store"
-                                className="pl-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-fuchsia-500 focus:ring-1 focus:ring-fuchsia-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                                className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 text-white"
                                 {...field}
                               />
                             </FormControl>
                           </div>
-                          <FormMessage className="text-rose-400" />
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -236,29 +234,31 @@ export const RegisterForm: React.FC = () => {
                 )}
               </AnimatePresence>
 
-              {/* Password Field */}
               <FormField
                 control={form.control}
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-300 font-medium">
-                      Password
-                    </FormLabel>
+                    <FormLabel className="text-slate-300">Password</FormLabel>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                      <Lock
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
                       <FormControl>
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
-                          className="pl-10 pr-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                          placeholder="Min 8 chars, upper, lower & number"
+                          autoComplete="new-password"
+                          className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 pr-10 text-white"
                           {...field}
                         />
                       </FormControl>
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors focus:outline-none"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-slate-300"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -267,45 +267,44 @@ export const RegisterForm: React.FC = () => {
                         )}
                       </button>
                     </div>
-                    <FormMessage className="text-rose-400" />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
 
               <Button
                 type="submit"
-                className="w-full h-11 bg-gradient-to-r from-indigo-500 to-fuchsia-500 hover:from-indigo-600 hover:to-fuchsia-600 text-white font-semibold transition-all duration-300 shadow-md shadow-indigo-500/10 hover:shadow-lg hover:shadow-indigo-500/20 active:scale-[0.99] rounded-lg mt-6 flex items-center justify-center gap-2 group"
-                disabled={isPending}
+                isLoading={isPending}
+                loadingText="Creating account…"
+                className="mt-4 h-11 w-full rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 font-semibold text-white hover:from-indigo-600 hover:to-fuchsia-600"
               >
-                {isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Registering Account...
-                  </>
-                ) : (
-                  <>
-                    Create Account
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </>
-                )}
+                <span>Create Account</span>
+                <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
               </Button>
             </form>
           </Form>
         </CardContent>
 
-        <CardFooter className="flex flex-col space-y-4 border-t border-slate-800/60 pt-6 pb-6 text-center text-sm text-slate-400">
+        <CardFooter className="flex flex-col space-y-3 border-t border-white/10 py-5 text-center text-sm text-slate-400">
           <div>
             Already have an account?{" "}
             <Link
               href="/login"
-              className="text-indigo-400 hover:text-indigo-300 font-bold underline underline-offset-4 transition-colors"
+              className="font-semibold text-indigo-400 underline underline-offset-4 hover:text-indigo-300"
             >
-              Login
+              Sign in
             </Link>
           </div>
+          <Link
+            href="/products"
+            className="text-xs text-slate-500 transition-colors hover:text-slate-300"
+          >
+            Continue browsing store
+          </Link>
         </CardFooter>
       </Card>
     </motion.div>
   );
 };
+
 export default RegisterForm;

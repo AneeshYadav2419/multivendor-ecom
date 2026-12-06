@@ -1,44 +1,27 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 
 interface AuthHydrationProviderProps {
   children: React.ReactNode;
-  fallback?: React.ReactNode;
 }
 
 /**
- * Hydration shield wrapper for Zustand persisted stores.
- * Prevents Next.js Server-Side Rendering mismatch errors by delaying child mounts
- * until Zustand finishes reading localStorage on the client.
+ * Ensures persisted auth state is rehydrated and syncs the middleware session cookie
+ * without blocking SSR HTML rendering.
  */
 export const AuthHydrationProvider: React.FC<AuthHydrationProviderProps> = ({
   children,
-  fallback = null,
 }) => {
-  const [isHydrated, setIsHydrated] = useState(false);
-
   useEffect(() => {
-    // 1. Check if store has already hydrated
-    if (useAuthStore.persist.hasHydrated()) {
-      setIsHydrated(true);
-      return;
+    const token = useAuthStore.getState().accessToken;
+    if (token && typeof window !== "undefined") {
+      const isHttps = window.location.protocol === "https:";
+      const secureFlag = isHttps ? "; Secure" : "";
+      document.cookie = `auramarket-session=${token}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
     }
-
-    // 2. Otherwise, listen for hydration to finish
-    const unsubscribe = useAuthStore.persist.onFinishHydration(() => {
-      setIsHydrated(true);
-    });
-
-    return () => {
-      unsubscribe();
-    };
   }, []);
-
-  if (!isHydrated) {
-    return <>{fallback}</>;
-  }
 
   return <>{children}</>;
 };

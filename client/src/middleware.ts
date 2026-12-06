@@ -21,7 +21,7 @@ export function middleware(request: NextRequest) {
       );
       const payloadDecoded = JSON.parse(jsonPayload);
       userRole = payloadDecoded.role;
-    } catch (e) {
+    } catch {
       // Invalid token format
     }
   }

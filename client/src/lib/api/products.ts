@@ -1,6 +1,5 @@
 import { api } from "@/lib/api/axios";
 import {
-  Product,
   ProductDetailResponse,
   ProductQueryParams,
   ProductsListResponse,

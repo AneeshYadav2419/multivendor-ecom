@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getVendorOrderById, updateVendorOrderStatus } from "@/lib/api/vendor-orders";
+import { getVendorOrderById, updateVendorOrderStatus, VendorOrderItem } from "@/lib/api/vendor-orders";
+import { getApiErrorMessage } from "@/lib/api/get-api-error";
 import { 
   X, 
   MapPin, 
@@ -30,7 +31,7 @@ interface OrderDetailsDrawerProps {
 
 export default function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDrawerProps) {
   const queryClient = useQueryClient();
-  const [selectedStatus, setSelectedStatus] = useState<string>("");
+  const [statusDraft, setStatusDraft] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["vendorOrder", orderId],
@@ -39,25 +40,18 @@ export default function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDe
   });
 
   const orderDetail = data?.data;
-
-  // Sync initial status when data loads
-  useEffect(() => {
-    if (orderDetail?.fulfillmentStatus) {
-      setSelectedStatus(orderDetail.fulfillmentStatus);
-    } else if (orderDetail && !orderDetail.fulfillmentStatus) {
-      setSelectedStatus("PENDING");
-    }
-  }, [orderDetail]);
+  const selectedStatus = statusDraft ?? orderDetail?.fulfillmentStatus ?? "PENDING";
 
   const updateMutation = useMutation({
     mutationFn: (newStatus: string) => updateVendorOrderStatus(orderId as string, { fulfillmentStatus: newStatus }),
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vendorOrders"] });
       queryClient.invalidateQueries({ queryKey: ["vendorOrder", orderId] });
+      setStatusDraft(null);
       toast.success("Order status updated successfully");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Failed to update order status");
+    onError: (err: unknown) => {
+      toast.error(getApiErrorMessage(err, "Failed to update order status"));
     }
   });
 
@@ -153,7 +147,7 @@ export default function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDe
                   <div className="flex-1 w-full relative">
                     <select
                       value={selectedStatus}
-                      onChange={(e) => setSelectedStatus(e.target.value)}
+                      onChange={(e) => setStatusDraft(e.target.value)}
                       className="w-full appearance-none rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all shadow-inner"
                       disabled={updateMutation.isPending}
                     >
@@ -273,7 +267,7 @@ export default function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDe
                 
                 <div className="divide-y divide-slate-800/60">
                   {orderDetail.orderItems && orderDetail.orderItems.length > 0 ? (
-                    orderDetail.orderItems.map((item: any, idx: number) => (
+                    orderDetail.orderItems.map((item: VendorOrderItem, idx: number) => (
                       <div key={idx} className="p-4 flex items-center gap-4 hover:bg-slate-900/20 transition-colors">
                         <div className="h-16 w-16 rounded-md bg-slate-950 border border-slate-800 overflow-hidden shrink-0">
                           {item.image ? (

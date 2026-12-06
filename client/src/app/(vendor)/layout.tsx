@@ -2,6 +2,7 @@
 
 import { useAuthStore } from "@/store/useAuthStore";
 import { useUIStore } from "@/store/use-ui-store";
+import { useHasMounted } from "@/hooks/use-has-mounted";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
@@ -64,23 +65,24 @@ export default function VendorLayout({
   const { user, accessToken, logout } = useAuthStore();
   const { isSidebarOpen, setSidebarOpen, toggleSidebar } = useUIStore();
 
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const mounted = useHasMounted();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Authentication & authorization check
+  const isAuthorizedVendor = mounted && Boolean(accessToken && user && user.role === "VENDOR");
+
+  // Authentication & authorization redirect
   useEffect(() => {
+    if (!mounted) return;
     if (!accessToken || !user) {
       toast.error("Please login to access the vendor portal.");
       router.replace("/login");
     } else if (user.role !== "VENDOR") {
       toast.error("Unauthorized. Only vendor accounts are permitted here.");
       router.replace("/");
-    } else {
-      setIsCheckingAuth(false);
     }
-  }, [user, accessToken, router]);
+  }, [mounted, user, accessToken, router]);
 
   // Click outside to close profile dropdown
   useEffect(() => {
@@ -102,12 +104,7 @@ export default function VendorLayout({
     router.push("/login");
   };
 
-  // Close mobile drawer on route change
-  useEffect(() => {
-    setIsMobileOpen(false);
-  }, [pathname]);
-
-  if (isCheckingAuth) {
+  if (!isAuthorizedVendor) {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#020617] text-[#f1f5f9]">
         <Loader2 className="h-10 w-10 animate-spin text-indigo-500" />
@@ -161,6 +158,7 @@ export default function VendorLayout({
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => setIsMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200",
                   isActive
@@ -225,6 +223,7 @@ export default function VendorLayout({
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={() => setIsMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-lg py-2.5 transition-all duration-200 relative group",
                   isSidebarOpen ? "px-4" : "justify-center px-0",

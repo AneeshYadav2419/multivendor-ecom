@@ -55,8 +55,9 @@ export default function VendorProducts() {
       toast.success("Product deleted successfully");
       setProductToDelete(null);
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Failed to delete product");
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Failed to delete product");
     },
     onSettled: () => {
       setIsDeleting(false);
@@ -273,7 +274,7 @@ export default function VendorProducts() {
                 ) : (
                   filteredProducts.map((product) => {
                     // Determine status
-                    const statusText = (product as any).status || (product.isActive ? "ACTIVE" : "DRAFT");
+                    const statusText = (product as { status?: string }).status || (product.isActive ? "ACTIVE" : "DRAFT");
                     
                     let statusColorClasses = "bg-slate-500/10 text-slate-400 border-slate-500/20";
                     if (statusText === "ACTIVE") statusColorClasses = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
@@ -400,7 +401,7 @@ export default function VendorProducts() {
               <div className="space-y-1.5 flex-1">
                 <h3 className="text-lg font-bold text-white">Delete Product?</h3>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  Are you sure you want to delete <span className="font-semibold text-slate-200">"{productToDelete.name}"</span>? 
+                  Are you sure you want to delete <span className="font-semibold text-slate-200">&quot;{productToDelete.name}&quot;</span>? 
                   This action is permanent and cannot be undone.
                 </p>
               </div>

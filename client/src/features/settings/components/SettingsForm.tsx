@@ -368,13 +368,18 @@ export default function SettingsForm() {
   const { data, isLoading } = useSettings();
   const updateSettings = useUpdateSettings();
 
-  console.log("SETTINGS DATA", data);
-
   const {
     register,
     handleSubmit,
     reset,
-  } = useForm();
+  } = useForm<{
+    storeName: string;
+    supportEmail: string;
+    supportPhone: string;
+    currency: string;
+    taxRate: number;
+    maintenanceMode: boolean;
+  }>();
 
   useEffect(() => {
     if (data) {
@@ -382,7 +387,14 @@ export default function SettingsForm() {
     }
   }, [data, reset]);
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: {
+    storeName: string;
+    supportEmail: string;
+    supportPhone: string;
+    currency: string;
+    taxRate: number;
+    maintenanceMode: boolean;
+  }) => {
     await updateSettings.mutateAsync({
       ...values,
       taxRate: Number(values.taxRate),

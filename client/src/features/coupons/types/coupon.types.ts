@@ -1,23 +1,36 @@
 export interface Coupon {
-    id: string;
-    code: string;
-    description?: string;
+  id: string;
+  code: string;
+  description?: string;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+  minOrderAmount?: number;
+  usageLimit?: number;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt?: string | null;
+  createdAt: string;
+}
 
-    discountType:
-    | "PERCENTAGE"
-    | "FIXED";
+export interface CreateCouponPayload {
+  code: string;
+  description?: string;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+  minOrderAmount?: number;
+  usageLimit?: number;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+}
 
-    discountValue: number;
-
-    minOrderAmount?: number;
-
-    usageLimit?: number;
-
-    usedCount: number;
-
-    isActive: boolean;
-
-    expiresAt?: string | null;
-
-    createdAt: string;
+export interface UpdateCouponPayload {
+  code?: string;
+  description?: string;
+  discountType?: "PERCENTAGE" | "FIXED";
+  discountValue?: number;
+  minOrderAmount?: number;
+  usageLimit?: number;
+  isActive?: boolean;
+  startsAt?: string | null;
+  expiresAt?: string | null;
 }

@@ -1,5 +1,3 @@
-
-
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
@@ -20,11 +18,19 @@ interface AuthState {
   logout: () => void;
 }
 
+function syncSessionCookie(token: string | null) {
+  if (typeof window === "undefined") return;
+  const isHttps = window.location.protocol === "https:";
+  const secureFlag = isHttps ? "; Secure" : "";
+  if (token) {
+    document.cookie = `auramarket-session=${token}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
+  } else {
+    document.cookie = `auramarket-session=; path=/; max-age=0; SameSite=Lax${secureFlag}`;
+  }
+}
+
 /**
  * AUTH STORE (Single Source of Truth)
- * - Zustand manages auth state
- * - persist keeps session after refresh
- * - NO manual localStorage usage anywhere else
  */
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -36,14 +42,7 @@ export const useAuthStore = create<AuthState>()(
 
       setAccessToken: (accessToken) => {
         set({ accessToken });
-        if (typeof window !== "undefined") {
-          if (accessToken) {
-            // Set cookie for Edge Middleware access
-            document.cookie = `auramarket-session=${accessToken}; path=/; max-age=86400; SameSite=Strict; Secure`;
-          } else {
-            document.cookie = "auramarket-session=; path=/; max-age=0; SameSite=Strict; Secure";
-          }
-        }
+        syncSessionCookie(accessToken);
       },
 
       logout: () => {
@@ -51,17 +50,12 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           accessToken: null,
         });
-        if (typeof window !== "undefined") {
-          document.cookie = "auramarket-session=; path=/; max-age=0; SameSite=Strict; Secure";
-        }
+        syncSessionCookie(null);
       },
     }),
     {
-      name: "auramarket-auth", // storage key
-
+      name: "auramarket-auth",
       storage: createJSONStorage(() => localStorage),
-
-      // store BOTH user + token in one place
       partialize: (state) => ({
         user: state.user,
         accessToken: state.accessToken,

@@ -11,6 +11,7 @@ import {
     AlertCircle,
 } from "lucide-react";
 
+import Link from "next/link";
 import { StatCard } from "@/components/admin/stat-card";
 import { useAdminDashboard } from "@/features/admin/hooks/use-admin-dashboard";
 import Loading from "./loading";
@@ -19,7 +20,7 @@ export default function DashboardPage() {
     const { data, isLoading, error } = useAdminDashboard();
 
     if (isLoading) {
-        <Loading />
+        return <Loading />;
     }
 
     if (error) {
@@ -141,9 +142,12 @@ export default function DashboardPage() {
                         Review and approve vendor registrations.
                     </p>
 
-                    <button className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm text-white">
+                    <Link
+                        href="/admin/vendors"
+                        className="mt-5 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
+                    >
                         Manage Vendors
-                    </button>
+                    </Link>
                 </div>
 
                 <div className="rounded-2xl border bg-card p-6">
@@ -153,9 +157,12 @@ export default function DashboardPage() {
                         Approve or reject submitted products.
                     </p>
 
-                    <button className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm text-white">
+                    <Link
+                        href="/admin/products"
+                        className="mt-5 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
+                    >
                         View Products
-                    </button>
+                    </Link>
                 </div>
 
                 <div className="rounded-2xl border bg-card p-6">
@@ -165,9 +172,12 @@ export default function DashboardPage() {
                         Create and organize marketplace categories.
                     </p>
 
-                    <button className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm text-white">
+                    <Link
+                        href="/admin/categories"
+                        className="mt-5 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
+                    >
                         Manage Categories
-                    </button>
+                    </Link>
                 </div>
             </div>
         </div>

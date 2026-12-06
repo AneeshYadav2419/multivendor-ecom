@@ -80,7 +80,7 @@ export default function VendorDashboard() {
             Welcome back, <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">{user?.name}</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Here's what's happening with your store today.
+            Here&apos;s what&apos;s happening with your store today.
           </p>
         </div>
         <div className="flex items-center gap-3">

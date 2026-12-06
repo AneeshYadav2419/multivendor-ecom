@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles } from "lucide-react";
 
 import { useLoginMutation } from "../hooks/use-auth-mutations";
 import { loginSchema, LoginFormValues } from "../validations/auth-schemas";
@@ -37,7 +37,7 @@ export const LoginForm: React.FC = () => {
 
   const { mutate: login, isPending } = useLoginMutation({
     onSuccess: (user) => {
-      if (redirectTo && user.role === "CUSTOMER") {
+      if (redirectTo && redirectTo.startsWith("/") && user.role === "CUSTOMER") {
         router.push(redirectTo);
         return;
       }
@@ -65,31 +65,34 @@ export const LoginForm: React.FC = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="w-full max-w-md z-10"
+      transition={{ duration: 0.4 }}
+      className="z-10 w-full max-w-md"
     >
-      {/* Branding/Header */}
-      <div className="flex flex-col items-center mb-8 text-center space-y-2">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-fuchsia-500 shadow-lg shadow-indigo-500/30">
-          <Sparkles className="h-6 w-6 text-white" />
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+      <div className="mb-8 flex flex-col items-center space-y-2 text-center">
+        <Link
+          href="/"
+          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-fuchsia-500 shadow-lg shadow-indigo-500/30 transition-transform hover:scale-105"
+          aria-label="Return to AuraMarket home"
+        >
+          <Sparkles className="h-6 w-6 text-white" aria-hidden="true" />
+        </Link>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white">
           AuraMarket
-        </h2>
-        <p className="text-sm text-indigo-200/60 font-medium">
-          The elite multivendor commerce ecosystem
+        </h1>
+        <p className="text-sm font-medium text-indigo-200/70">
+          Curated multivendor commerce
         </p>
       </div>
 
-      <Card className="border-slate-800/80 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/40">
+      <Card className="border-white/10 bg-slate-900/70 backdrop-blur-xl shadow-2xl">
         <CardHeader className="space-y-1.5 pb-6">
-          <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-indigo-200">
+          <CardTitle className="text-2xl font-bold text-white">
             Welcome Back
           </CardTitle>
           <CardDescription className="text-slate-400">
-            Enter your credentials to access your secure panel
+            Enter your credentials to access your account
           </CardDescription>
         </CardHeader>
 
@@ -101,21 +104,25 @@ export const LoginForm: React.FC = () => {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-300 font-medium">
+                    <FormLabel className="text-slate-300">
                       Email Address
                     </FormLabel>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
                       <FormControl>
                         <Input
                           placeholder="you@example.com"
                           type="email"
-                          className="pl-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                          autoComplete="email"
+                          className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 text-white"
                           {...field}
                         />
                       </FormControl>
                     </div>
-                    <FormMessage className="text-rose-400" />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -125,31 +132,26 @@ export const LoginForm: React.FC = () => {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <div className="flex items-center justify-between">
-                      <FormLabel className="text-slate-300 font-medium">
-                        Password
-                      </FormLabel>
-                      <Link
-                        href="/forgot-password"
-                        className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors font-semibold"
-                      >
-                        Forgot?
-                      </Link>
-                    </div>
+                    <FormLabel className="text-slate-300">Password</FormLabel>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                      <Lock
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
                       <FormControl>
                         <Input
                           type={showPassword ? "text" : "password"}
                           placeholder="••••••••"
-                          className="pl-10 pr-10 h-11 bg-slate-950/40 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:bg-slate-950/80 transition-all rounded-lg"
+                          autoComplete="current-password"
+                          className="h-11 rounded-lg border-slate-800 bg-slate-950/60 pl-10 pr-10 text-white"
                           {...field}
                         />
                       </FormControl>
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors focus:outline-none"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-slate-300"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -158,45 +160,44 @@ export const LoginForm: React.FC = () => {
                         )}
                       </button>
                     </div>
-                    <FormMessage className="text-rose-400" />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
 
               <Button
                 type="submit"
-                className="w-full h-11 bg-gradient-to-r from-indigo-500 to-fuchsia-500 hover:from-indigo-600 hover:to-fuchsia-600 text-white font-semibold transition-all duration-300 shadow-md shadow-indigo-500/10 hover:shadow-lg hover:shadow-indigo-500/20 active:scale-[0.99] rounded-lg mt-6 flex items-center justify-center gap-2 group"
-                disabled={isPending}
+                isLoading={isPending}
+                loadingText="Signing in…"
+                className="mt-4 h-11 w-full rounded-lg bg-gradient-to-r from-indigo-500 to-fuchsia-500 font-semibold text-white hover:from-indigo-600 hover:to-fuchsia-600"
               >
-                {isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Authenticating...
-                  </>
-                ) : (
-                  <>
-                    Sign In
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </>
-                )}
+                <span>Sign In</span>
+                <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
               </Button>
             </form>
           </Form>
         </CardContent>
 
-        <CardFooter className="flex flex-col space-y-4 border-t border-slate-800/60 pt-6 pb-6 text-center text-sm text-slate-400">
+        <CardFooter className="flex flex-col space-y-3 border-t border-white/10 py-5 text-center text-sm text-slate-400">
           <div>
             Don&apos;t have an account?{" "}
             <Link
               href="/register"
-              className="text-indigo-400 hover:text-indigo-300 font-bold underline underline-offset-4 transition-colors"
+              className="font-semibold text-indigo-400 underline underline-offset-4 hover:text-indigo-300"
             >
               Create an account
             </Link>
           </div>
+          <Link
+            href="/products"
+            className="text-xs text-slate-500 transition-colors hover:text-slate-300"
+          >
+            Continue browsing store
+          </Link>
         </CardFooter>
       </Card>
     </motion.div>
   );
 };
+
 export default LoginForm;

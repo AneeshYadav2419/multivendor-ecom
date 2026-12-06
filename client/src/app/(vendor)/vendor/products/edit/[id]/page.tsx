@@ -103,8 +103,8 @@ export default function EditProduct() {
     defaultValues: {
       name: "",
       description: "",
-      price: "" as any,
-      stock: "" as any,
+      price: undefined,
+      stock: undefined,
       categoryId: "",
       images: [],
       status: "DRAFT",
@@ -128,7 +128,7 @@ export default function EditProduct() {
         images: product.images || [],
         // If product doesn't have status, default to DRAFT.
         // Wait, the backend has status field as enum. But wait, let's see. If the product model has isActive: true, we can map to ACTIVE, else DRAFT, or use product.status if it exists.
-        status: (product as any).status || (product.isActive ? "ACTIVE" : "DRAFT"),
+        status: ((product as { status?: ProductFormValues["status"] }).status || (product.isActive ? "ACTIVE" : "DRAFT")),
       });
     }
   }, [product, reset]);
@@ -143,8 +143,9 @@ export default function EditProduct() {
       toast.success("Product updated successfully!");
       router.push("/vendor/products");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Failed to update product");
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Failed to update product");
     },
   });
 
@@ -228,7 +229,7 @@ export default function EditProduct() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Edit Product</h1>
-          <p className="text-sm text-slate-400">Modify properties of "{product.name}"</p>
+          <p className="text-sm text-slate-400">Modify properties of &quot;{product.name}&quot;</p>
         </div>
       </div>
 

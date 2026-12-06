@@ -88,8 +88,8 @@ export default function CreateProduct() {
     defaultValues: {
       name: "",
       description: "",
-      price: "" as any,
-      stock: "" as any,
+      price: undefined,
+      stock: undefined,
       categoryId: "",
       images: [],
     },
@@ -109,8 +109,9 @@ export default function CreateProduct() {
       toast.success("Product created as DRAFT successfully!");
       router.push("/vendor/products");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Failed to create product");
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Failed to create product");
     },
   });
 
